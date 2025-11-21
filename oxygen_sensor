@@ -1,0 +1,74 @@
+void setup() {
+  Serial.begin(9600);
+  Serial1.begin(9600);
+  
+  delay(2000);
+  Serial.println("Atlas EZO-DO - Clean Readings");
+  
+  // Stop continuous reading mode if it's on
+  Serial1.print("C,0\r");  // Turn off continuous mode
+  delay(300);
+  
+  // Clear any junk in the buffer
+  while (Serial1.available()) {
+    Serial1.read();
+  }
+  
+  Serial.println("Ready!\n");
+}
+
+void loop() {
+  // Clear buffer before requesting
+  while (Serial1.available()) {
+    Serial1.read();
+  }
+  
+  // Request ONE reading
+  Serial.print("Requesting reading... ");
+  Serial1.print("R\r");
+  
+  delay(1000); // Wait for sensor to process
+  
+  // Read response (should be just one line)
+  String response = "";
+  unsigned long startTime = millis();
+  
+  while (millis() - startTime < 2000) {  // 2 second timeout
+    if (Serial1.available()) {
+      char c = Serial1.read();
+      if (c == '\r') {  // End of response
+        break;
+      }
+      if (c != '\n') {
+        response += c;
+      }
+    }
+  }
+  
+  // Parse the response
+  response.trim();
+  
+  if (response.length() > 0) {
+    // Atlas sensors often return "1" followed by the value, or just the value
+    // Response format: "1,5.51" or just "5.51"
+    
+    int commaIndex = response.indexOf(',');
+    if (commaIndex > 0) {
+      // Format is "status,value"
+      String value = response.substring(commaIndex + 1);
+      Serial.print("DO: ");
+      Serial.print(value);
+      Serial.println(" mg/L");
+    } else {
+      // Just the value
+      Serial.print("DO: ");
+      Serial.print(response);
+      Serial.println(" mg/L");
+    }
+  } else {
+    Serial.println("No response");
+  }
+  
+  Serial.println();
+  delay(3000);
+}
